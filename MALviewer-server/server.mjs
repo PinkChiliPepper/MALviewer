@@ -46,6 +46,36 @@ app.post("/auth/exchange", async (req, res) => {
   }
 });
 
+app.post("/auth/refresh", async (req, res) => {
+  const { refresh_token } = req.body;
+  if (!refresh_token) return res.status(400).send("No refresh token provided");
+
+  try {
+    const response = await axios.post(
+      TOKEN_ENDPOINT,
+      new URLSearchParams({
+        client_id: MAL_CLIENT_ID,
+        client_secret: MAL_CLIENT_SECRET,
+        grant_type: "refresh_token",
+        refresh_token,
+      }),
+      {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Authorization: `Basic ${btoa(
+            `${MAL_CLIENT_ID}:${MAL_CLIENT_SECRET}`
+          )}`,
+        },
+      }
+    );
+
+    res.json(response.data);
+  } catch (error) {
+    console.error("Error refreshing token", error?.response?.data || error);
+    res.status(500).send("Internal server error");
+  }
+});
+
 app.get("/user", async (req, res) => {
   const token = req.headers.authorization?.split(" ")[1];
   if (!token) return res.status(400).send("No token provided");

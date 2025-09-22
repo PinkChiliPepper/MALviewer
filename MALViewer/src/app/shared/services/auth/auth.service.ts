@@ -2,7 +2,7 @@
 import { Injectable, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { environment } from 'environments/environment';
-import { BehaviorSubject, finalize } from 'rxjs';
+import { BehaviorSubject, finalize, map, tap } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -80,4 +80,23 @@ export class AuthService {
     }
   );
 }
+
+refreshAccessToken() {
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) return (
+    this.http.post<any>(`${this.serverURL}/auth/refresh`, { refresh_token: '' })
+  )
+
+  return this.http.post<any>(`${this.serverURL}/auth/refresh`, { refresh_token: refreshToken })
+    .pipe(
+      tap((tokens) => {
+        localStorage.setItem('access_token', tokens.access_token);
+        if (tokens.refresh_token) {
+          localStorage.setItem('refresh_token', tokens.refresh_token);
+        }
+      }),
+      map((tokens) => tokens.access_token)
+    );
+}
+
 }
